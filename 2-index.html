@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>التحكم فالتلفون</title>
+<style>
+  :root{ --gold:#d4af37; --bg:#0f1115; --card:#1a1d24; --line:#2a2e38; --txt:#e8e8e8; --dim:#9aa0aa; --red:#e05555; --green:#3fb96f; }
+  *{box-sizing:border-box; font-family:'Segoe UI',Tahoma,Arial,sans-serif;}
+  body{margin:0;background:var(--bg);color:var(--txt);min-height:100vh;}
+  .wrap{max-width:520px;margin:0 auto;padding:16px;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:2px solid var(--gold);margin-bottom:18px;}
+  header h1{font-size:20px;margin:0;color:var(--gold);letter-spacing:1px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;}
+  .card h2{font-size:16px;margin:0 0 12px;color:var(--gold);}
+  label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px;}
+  input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#12141a;color:var(--txt);font-size:15px;}
+  input:focus{outline:none;border-color:var(--gold);}
+  button{cursor:pointer;border:none;border-radius:10px;padding:12px;font-size:15px;font-weight:bold;}
+  .btn-gold{background:var(--gold);color:#111;width:100%;margin-top:14px;}
+  .btn-small{padding:7px 12px;font-size:13px;border-radius:8px;}
+  .btn-red{background:var(--red);color:#fff;}
+  .btn-grey{background:#2a2e38;color:var(--txt);}
+  .btn-green{background:var(--green);color:#fff;}
+  .row{display:flex;gap:10px;}
+  .row>div{flex:1;}
+  .msg{font-size:13px;margin-top:10px;min-height:16px;text-align:center;}
+  .msg.err{color:var(--red);} .msg.ok{color:var(--green);}
+  .modebox{display:flex;align-items:center;justify-content:space-between;}
+  .mode{font-size:22px;font-weight:bold;}
+  .mode.silent{color:var(--gold);} .mode.normal{color:var(--green);}
+  .sched{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#14161d;}
+  .sched .top{display:flex;justify-content:space-between;align-items:center;}
+  .sched .date{font-weight:bold;font-size:15px;}
+  .sched .time{color:var(--dim);font-size:14px;margin-top:4px;}
+  .sched .lbl{color:var(--gold);font-size:13px;margin-top:4px;}
+  .sched .actions{display:flex;gap:8px;margin-top:10px;}
+  .off{opacity:.45;}
+  .badge{font-size:11px;padding:3px 8px;border-radius:20px;}
+  .badge.on{background:rgba(63,185,111,.15);color:var(--green);border:1px solid var(--green);}
+  .badge.offb{background:rgba(224,85,85,.15);color:var(--red);border:1px solid var(--red);}
+  .soon{text-align:center;color:var(--dim);font-size:14px;padding:6px 0;}
+  .hint{font-size:12px;color:var(--dim);text-align:center;margin-top:6px;line-height:1.7;}
+  .logout{background:none;color:var(--dim);font-size:12px;text-decoration:underline;padding:4px;}
+  #gate{display:none;} #app{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>التحكم فالتلفون</h1>
+    <button class="logout" id="logoutBtn" style="display:none">خروج</button>
+  </header>
+
+  <div id="gate">
+    <div class="card">
+      <h2>دخل الكود</h2>
+      <input type="password" id="codeIn" inputmode="numeric" placeholder="الكود السري">
+      <button class="btn-gold" id="enterBtn">دخول</button>
+      <div class="msg err" id="gateMsg"></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="card">
+      <div class="modebox">
+        <div>
+          <div style="font-size:13px;color:var(--dim)">الصوت دابا</div>
+          <div class="mode" id="modeTxt">...</div>
+        </div>
+        <button class="btn-small btn-grey" id="refreshMode">تحديث</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>زيد وقت الصامت</h2>
+      <label>النهار</label>
+      <input type="date" id="dDate">
+      <div class="row">
+        <div><label>من الساعة</label><input type="time" id="dStart"></div>
+        <div><label>حتى الساعة</label><input type="time" id="dEnd"></div>
+      </div>
+      <label>السمية (اختياري)</label>
+      <input type="text" id="dLabel" placeholder="مثلا: الصيلونص د الخدمة">
+      <button class="btn-gold" id="addBtn">زيد</button>
+      <div class="hint">إلا كانت ساعة النهاية قبل ساعة البداية، كيتفهم بلي النهاية هي غدا.</div>
+      <div class="msg" id="addMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>الجدول ديالك</h2>
+      <div id="list"><div class="soon">ماكاين والو</div></div>
+    </div>
+
+    <div class="card">
+      <h2>بدل الكود</h2>
+      <input type="password" id="newCode" inputmode="numeric" placeholder="الكود الجديد (4 أرقام على الأقل)">
+      <button class="btn-gold" id="codeBtn">بدل</button>
+      <div class="msg" id="codeMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>قريبا</h2>
+      <div class="soon">تصوير لي دخل الكود الغلط وإرسال الصورة لتليجرام</div>
+    </div>
+
+    <div class="hint">باش يتطبق هاد الجدول على التلفون، خاص تطبيق MacroDroid يكون مزود. التعليمات عند برهوش.</div>
+  </div>
+</div>
+
+<script>
+const SUPA_URL = "https://xrmepdbrpxoqhfoiddqe.supabase.co";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhybWVwZGJycHhvcWhmb2lkZHFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNDY5MzgsImV4cCI6MjExMTgyMjkzOH0.VBI_SriimRlknmWGwR9fjpxHuGlc3oZqF2rwQJBeL2g";
+let code = localStorage.getItem("pc_code") || "";
+
+const $ = id => document.getElementById(id);
+
+async function rpc(name, body){
+  const r = await fetch(SUPA_URL + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: { "apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  const t = await r.text();
+  let d; try { d = JSON.parse(t); } catch(e){ d = t; }
+  if (!r.ok) throw d;
+  return d;
+}
+
+async function getMode(){
+  const r = await fetch(SUPA_URL + "/rest/v1/rpc/phone_mode", { headers: { "apikey": ANON, "Authorization": "Bearer " + ANON } });
+  return await r.json();
+}
+
+function showApp(){ $("gate").style.display="none"; $("app").style.display="block"; $("logoutBtn").style.display="inline"; loadAll(); }
+function showGate(){ $("gate").style.display="block"; $("app").style.display="none"; $("logoutBtn").style.display="none"; }
+
+async function enter(){
+  const c = $("codeIn").value.trim();
+  if(!c) return;
+  $("gateMsg").textContent = "";
+  try { await rpc("verify_code", {p_code: c}); code = c; localStorage.setItem("pc_code", c); showApp(); }
+  catch(e){ $("gateMsg").textContent = "الكود غلط"; }
+}
+
+function fmt(dt){ const d = new Date(dt); const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+function fmtT(dt){ const d = new Date(dt); const p = n => String(n).padStart(2,"0");
+  return p(d.getHours())+":"+p(d.getMinutes()); }
+
+async function loadMode(){
+  try {
+    const m = await getMode();
+    const el = $("modeTxt");
+    if (m === "SILENT"){ el.textContent = "صامت"; el.className = "mode silent"; }
+    else { el.textContent = "عادي"; el.className = "mode normal"; }
+  } catch(e){ $("modeTxt").textContent = "مشكل فالشبكة"; }
+}
+
+async function loadList(){
+  let rows;
+  try { rows = await rpc("list_schedules", {p_code: code}); }
+  catch(e){ if((e&&e.message)==="bad code"){ localStorage.removeItem("pc_code"); showGate(); } return; }
+  const box = $("list");
+  if(!rows || !rows.length){ box.innerHTML = '<div class="soon">ماكاين والو</div>'; return; }
+  box.innerHTML = "";
+  rows.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "sched" + (r.enabled ? "" : " off");
+    const sameDay = fmt(r.start_at) === fmt(r.end_at);
+    div.innerHTML =
+      '<div class="top"><div><div class="date">'+fmt(r.start_at)+'</div>'+
+      '<div class="time">من '+fmtT(r.start_at)+' حتى '+fmtT(r.end_at)+(sameDay?"":" (غدا)")+'</div>'+
+      (r.label ? '<div class="lbl">'+r.label+'</div>' : '')+
+      '</div><span class="badge '+(r.enabled?'on':'offb')+'">'+(r.enabled?'شغال':'محيد')+'</span></div>'+
+      '<div class="actions">'+
+      '<button class="btn-small '+(r.enabled?'btn-grey':'btn-green')+'" data-t="'+r.id+'">'+(r.enabled?'حيد':'شغل')+'</button>'+
+      '<button class="btn-small btn-red" data-d="'+r.id+'">مسح</button></div>';
+    box.appendChild(div);
+  });
+  box.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => {
+    if(!confirm("متأكد بغيتي تمسح؟")) return;
+    await rpc("delete_schedule", {p_code: code, p_id: Number(b.dataset.d)}); loadList();
+  });
+  box.querySelectorAll("[data-t]").forEach(b => b.onclick = async () => {
+    const row = rows.find(x => x.id === Number(b.dataset.t));
+    await rpc("toggle_schedule", {p_code: code, p_id: row.id, p_enabled: !row.enabled}); loadList();
+  });
+}
+
+function loadAll(){ loadMode(); loadList(); }
+
+$("enterBtn").onclick = enter;
+$("codeIn").addEventListener("keydown", e => { if(e.key === "Enter") enter(); });
+$("refreshMode").onclick = loadMode;
+$("logoutBtn").onclick = () => { localStorage.removeItem("pc_code"); location.reload(); };
+
+$("addBtn").onclick = async () => {
+  const d = $("dDate").value, s = $("dStart").value, e2 = $("dEnd").value, l = $("dLabel").value.trim();
+  const msg = $("addMsg"); msg.className = "msg"; msg.textContent = "";
+  if(!d || !s || !e2){ msg.className = "msg err"; msg.textContent = "عمر النهار والساعات"; return; }
+  let start = new Date(d + "T" + s + ":00");
+  let end = new Date(d + "T" + e2 + ":00");
+  if(end <= start) end = new Date(end.getTime() + 24*3600*1000);
+  try {
+    await rpc("add_schedule", {p_code: code, p_start: start.toISOString(), p_end: end.toISOString(), p_label: l});
+    msg.className = "msg ok"; msg.textContent = "تزاد";
+    $("dLabel").value = "";
+    loadList();
+  } catch(err){ msg.className = "msg err"; msg.textContent = "وقع مشكل، عاود"; }
+};
+
+$("codeBtn").onclick = async () => {
+  const n = $("newCode").value.trim();
+  const msg = $("codeMsg"); msg.className = "msg"; msg.textContent = "";
+  if(n.length < 4){ msg.className = "msg err"; msg.textContent = "الكود قصير"; return; }
+  try {
+    await rpc("set_code", {p_code: code, p_new: n});
+    code = n; localStorage.setItem("pc_code", n);
+    msg.className = "msg ok"; msg.textContent = "تبدل الكود";
+    $("newCode").value = "";
+  } catch(e){ msg.className = "msg err"; msg.textContent = "وقع مشكل"; }
+};
+
+if(code){ rpc("verify_code", {p_code: code}).then(showApp).catch(() => { localStorage.removeItem("pc_code"); showGate(); }); }
+else showGate();
+</script>
+</body>
+</html>
